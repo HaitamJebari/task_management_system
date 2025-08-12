@@ -28,7 +28,7 @@
                 <a
                   class="nav-link active text-white"
                   href="#"
-                  onclick="showSection('dashboard')"
+                  onclick="showSection(event, 'dashboard')"
                 >
                   <i class="fas fa-tachometer-alt"></i> Dashboard
                 </a>
@@ -37,7 +37,7 @@
                 <a
                   class="nav-link text-white"
                   href="#"
-                  onclick="showSection('tasks')"
+                  onclick="showSection(event, 'tasks')"
                 >
                   <i class="fas fa-list"></i> All Tasks
                 </a>
@@ -46,7 +46,7 @@
                 <a
                   class="nav-link text-white"
                   href="#"
-                  onclick="showSection('completed')"
+                  onclick="showSection(event , 'completed')"
                 >
                   <i class="fas fa-check-circle"></i> Completed
                 </a>
@@ -55,7 +55,7 @@
                 <a
                   class="nav-link text-white"
                   href="#"
-                  onclick="showSection('pending')"
+                  onclick="showSection(event, 'pending')"
                 >
                   <i class="fas fa-clock"></i> Pending
                 </a>

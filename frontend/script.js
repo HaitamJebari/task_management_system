@@ -1,5 +1,3 @@
-// Task Management System JavaScript
-
 class TaskManager {
     constructor() {
         this.tasks = this.loadTasks();
@@ -11,7 +9,7 @@ class TaskManager {
         this.updateDashboard();
         this.renderTasks();
         this.setupEventListeners();
-        this.showSection('dashboard');
+        showSection(null , 'dashboard'); // FIX: call global function, not this.showSection
     }
 
     setupEventListeners() {
@@ -71,14 +69,12 @@ class TaskManager {
         };
 
         if (taskId) {
-            // Update existing task
             const index = this.tasks.findIndex(t => t.id === taskId);
             if (index !== -1) {
-                task.completed = this.tasks[index].completed; // Preserve completion status
+                task.completed = this.tasks[index].completed;
                 this.tasks[index] = task;
             }
         } else {
-            // Add new task
             this.tasks.unshift(task);
         }
 
@@ -86,10 +82,7 @@ class TaskManager {
         this.updateDashboard();
         this.renderTasks();
         
-        // Close modal
-        const modal = bootstrap.Modal.getInstance(document.getElementById('taskModal'));
-        modal.hide();
-
+        bootstrap.Modal.getInstance(document.getElementById('taskModal')).hide();
         this.showAlert(taskId ? 'Task updated successfully!' : 'Task created successfully!', 'success');
     }
 
@@ -105,8 +98,7 @@ class TaskManager {
         document.getElementById('taskCategory').value = task.category;
         document.getElementById('taskModalTitle').textContent = 'Edit Task';
 
-        const modal = new bootstrap.Modal(document.getElementById('taskModal'));
-        modal.show();
+        new bootstrap.Modal(document.getElementById('taskModal')).show();
     }
 
     deleteTask(id) {
@@ -127,14 +119,11 @@ class TaskManager {
             this.saveTasks();
             this.updateDashboard();
             this.renderTasks();
-            
-            // Add animation
+
             const taskElement = document.querySelector(`[data-task-id="${id}"]`);
             if (taskElement) {
                 taskElement.classList.add('task-complete-animation');
-                setTimeout(() => {
-                    taskElement.classList.remove('task-complete-animation');
-                }, 300);
+                setTimeout(() => taskElement.classList.remove('task-complete-animation'), 300);
             }
         }
     }
@@ -143,22 +132,17 @@ class TaskManager {
         const total = this.tasks.length;
         const completed = this.tasks.filter(t => t.completed).length;
         const pending = total - completed;
-        const overdue = this.tasks.filter(t => 
-            !t.completed && t.dueDate && new Date(t.dueDate) < new Date()
-        ).length;
+        const overdue = this.tasks.filter(t => !t.completed && t.dueDate && new Date(t.dueDate) < new Date()).length;
 
         document.getElementById('totalTasks').textContent = total;
         document.getElementById('completedTasks').textContent = completed;
         document.getElementById('pendingTasks').textContent = pending;
         document.getElementById('overdueTasks').textContent = overdue;
 
-        // Update progress bar
         const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
-        const progressBar = document.getElementById('progressBar');
-        progressBar.style.width = `${progress}%`;
-        progressBar.textContent = `${progress}%`;
+        document.getElementById('progressBar').style.width = `${progress}%`;
+        document.getElementById('progressBar').textContent = `${progress}%`;
 
-        // Update recent tasks
         this.renderRecentTasks();
     }
 
@@ -182,39 +166,40 @@ class TaskManager {
         `).join('');
     }
 
-    renderTasks(filter = 'all') {
-        let tasksToRender = this.tasks;
+renderTasks(filter = 'all') {
+    let tasksToRender = this.tasks;
 
-        switch (filter) {
-            case 'completed':
-                tasksToRender = this.tasks.filter(t => t.completed);
-                break;
-            case 'pending':
-                tasksToRender = this.tasks.filter(t => !t.completed);
-                break;
-        }
-
-        const containers = {
-            'all': 'tasksList',
-            'completed': 'completedTasksList',
-            'pending': 'pendingTasksList'
-        };
-
-        const containerId = containers[filter] || 'tasksList';
-        const container = document.getElementById(containerId);
-
-        if (tasksToRender.length === 0) {
-            const messages = {
-                'all': 'No tasks found.',
-                'completed': 'No completed tasks yet.',
-                'pending': 'No pending tasks.'
-            };
-            container.innerHTML = `<p class="text-muted">${messages[filter] || messages['all']}</p>`;
-            return;
-        }
-
-        container.innerHTML = tasksToRender.map(task => this.renderTaskItem(task)).join('');
+    if (filter === 'completed') {
+        tasksToRender = this.tasks.filter(t => t.completed);
     }
+    if (filter === 'pending') {
+        tasksToRender = this.tasks.filter(t => !t.completed);
+    }
+
+    const containers = {
+        all: 'tasksList',
+        completed: 'completedTasksList',
+        pending: 'pendingTasksList'
+    };
+
+    const container = document.getElementById(containers[filter]);
+    if (!container) return;
+
+    if (tasksToRender.length === 0) {
+        const messages = {
+            all: 'No tasks found.',
+            completed: 'No completed tasks yet.',
+            pending: 'No pending tasks.'
+        };
+        container.innerHTML = `<p class="text-muted">${messages[filter]}</p>`;
+        return;
+    }
+
+    container.innerHTML = tasksToRender.map(task => this.renderTaskItem(task)).join('');
+    this.attachTaskEvents();
+}
+
+
 
     renderTaskItem(task) {
         const isOverdue = !task.completed && task.dueDate && new Date(task.dueDate) < new Date();
@@ -232,19 +217,13 @@ class TaskManager {
                         ${task.dueDate ? `<span class="badge bg-info">${dueDateFormatted}</span>` : ''}
                     </div>
                     <div class="task-actions">
-                        <button class="btn btn-sm ${task.completed ? 'btn-warning' : 'btn-success'}" 
-                                onclick="taskManager.toggleTask('${task.id}')" 
-                                title="${task.completed ? 'Mark as pending' : 'Mark as completed'}">
+                        <button class="btn btn-sm ${task.completed ? 'btn-warning toggle-task' : 'btn-success toggle-task'}" data-id="${task.id}">
                             <i class="fas ${task.completed ? 'fa-undo' : 'fa-check'}"></i>
                         </button>
-                        <button class="btn btn-sm btn-primary" 
-                                onclick="taskManager.editTask('${task.id}')" 
-                                title="Edit task">
+                        <button class="btn btn-sm btn-primary edit-task" data-id="${task.id}">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" 
-                                onclick="taskManager.deleteTask('${task.id}')" 
-                                title="Delete task">
+                        <button class="btn btn-sm btn-danger delete-task" data-id="${task.id}">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -253,13 +232,25 @@ class TaskManager {
         `;
     }
 
+    attachTaskEvents() {
+        document.querySelectorAll('.toggle-task').forEach(btn => {
+            btn.addEventListener('click', () => this.toggleTask(btn.dataset.id));
+        });
+        document.querySelectorAll('.edit-task').forEach(btn => {
+            btn.addEventListener('click', () => this.editTask(btn.dataset.id));
+        });
+        document.querySelectorAll('.delete-task').forEach(btn => {
+            btn.addEventListener('click', () => this.deleteTask(btn.dataset.id));
+        });
+    }
+
     searchTasks(query) {
         if (!query.trim()) {
             this.renderTasks();
             return;
         }
 
-        const filtered = this.tasks.filter(task => 
+        const filtered = this.tasks.filter(task =>
             task.title.toLowerCase().includes(query.toLowerCase()) ||
             task.description.toLowerCase().includes(query.toLowerCase()) ||
             task.category.toLowerCase().includes(query.toLowerCase())
@@ -272,6 +263,7 @@ class TaskManager {
         }
 
         container.innerHTML = filtered.map(task => this.renderTaskItem(task)).join('');
+        this.attachTaskEvents();
     }
 
     resetForm() {
@@ -282,121 +274,51 @@ class TaskManager {
     }
 
     formatDate(dateString) {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
+        return new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     }
 
     showAlert(message, type = 'info') {
-        // Remove existing alerts
         const existingAlert = document.querySelector('.alert');
-        if (existingAlert) {
-            existingAlert.remove();
-        }
+        if (existingAlert) existingAlert.remove();
 
         const alert = document.createElement('div');
         alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
         alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-        alert.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
+        alert.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
 
         document.body.appendChild(alert);
-
-        // Auto-dismiss after 3 seconds
-        setTimeout(() => {
-            if (alert.parentNode) {
-                alert.remove();
-            }
-        }, 3000);
+        setTimeout(() => alert.remove(), 3000);
     }
 }
 
-// Navigation functions
-function showSection(sectionId) {
-    // Hide all sections
-    document.querySelectorAll('.content-section').forEach(section => {
-        section.style.display = 'none';
-    });
+// Navigation
+function showSection(event, sectionId) {
+    if (event) event.preventDefault();
 
-    // Show selected section
+    document.querySelectorAll('.content-section').forEach(section => section.style.display = 'none');
     document.getElementById(sectionId).style.display = 'block';
 
-    // Update navigation
-    document.querySelectorAll('.nav-link').forEach(link => {
-        link.classList.remove('active');
-    });
-    event.target.classList.add('active');
-
-    // Render appropriate tasks
-    switch (sectionId) {
-        case 'tasks':
-            taskManager.renderTasks('all');
-            break;
-        case 'completed':
-            taskManager.renderTasks('completed');
-            break;
-        case 'pending':
-            taskManager.renderTasks('pending');
-            break;
+    document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+    if (event && event.target) {
+        event.target.classList.add('active');
     }
+
+    if (sectionId === 'tasks') taskManager.renderTasks('all');
+    if (sectionId === 'completed') taskManager.renderTasks('completed');
+    if (sectionId === 'pending') taskManager.renderTasks('pending');
 }
 
-// Initialize the task manager when the page loads
+
 let taskManager;
 document.addEventListener('DOMContentLoaded', () => {
     taskManager = new TaskManager();
+    if (taskManager.tasks.length === 0) {
+        taskManager.tasks = [
+            { id: 'sample1', title: 'Complete project documentation', description: 'Write docs', priority: 'high', dueDate: '2025-08-15', category: 'work', completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+            { id: 'sample2', title: 'Buy groceries', description: 'Milk, bread', priority: 'medium', dueDate: '2025-08-12', category: 'shopping', completed: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+        ];
+        taskManager.saveTasks();
+        taskManager.updateDashboard();
+        taskManager.renderTasks();
+    }
 });
-
-// Add some sample data for demonstration (only if no tasks exist)
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        if (taskManager.tasks.length === 0) {
-            const sampleTasks = [
-                {
-                    id: 'sample1',
-                    title: 'Complete project documentation',
-                    description: 'Write comprehensive documentation for the new project including API references and user guides.',
-                    priority: 'high',
-                    dueDate: '2025-08-15',
-                    category: 'work',
-                    completed: false,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString()
-                },
-                {
-                    id: 'sample2',
-                    title: 'Buy groceries',
-                    description: 'Milk, bread, eggs, fruits, and vegetables for the week.',
-                    priority: 'medium',
-                    dueDate: '2025-08-12',
-                    category: 'shopping',
-                    completed: true,
-                    createdAt: new Date(Date.now() - 86400000).toISOString(),
-                    updatedAt: new Date().toISOString()
-                },
-                {
-                    id: 'sample3',
-                    title: 'Schedule dentist appointment',
-                    description: 'Annual dental checkup and cleaning.',
-                    priority: 'low',
-                    dueDate: '2025-08-20',
-                    category: 'health',
-                    completed: false,
-                    createdAt: new Date(Date.now() - 172800000).toISOString(),
-                    updatedAt: new Date(Date.now() - 172800000).toISOString()
-                }
-            ];
-
-            taskManager.tasks = sampleTasks;
-            taskManager.saveTasks();
-            taskManager.updateDashboard();
-            taskManager.renderTasks();
-        }
-    }, 500);
-});
-
